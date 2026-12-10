@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23245b46'/%3E%3Cpath d='M7 9h18M10 15h12M13 21h6' stroke='%23d7eb9b' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>Text filter workspace</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-filter" viewBox="0 0 24 24">
+      <path d="M4 5h16M7 10h10M10 15h4M11.5 19h1" />
+    </symbol>
+    <symbol id="i-text" viewBox="0 0 24 24">
+      <path d="M5 6h14M5 11h14M5 16h10M5 20h7" />
+    </symbol>
+    <symbol id="i-result" viewBox="0 0 24 24">
+      <path d="M5 6h14M5 11h10M5 16h7" />
+      <path d="m15 17 2 2 4-5" />
+    </symbol>
+    <symbol id="i-link" viewBox="0 0 24 24">
+      <path
+        d="M9.5 14.5l5-5M8 16l-1.4 1.4a3.6 3.6 0 0 1-5.1-5.1l3.7-3.7a3.6 3.6 0 0 1 5.1 0M16 8l1.4-1.4a3.6 3.6 0 0 1 5.1 5.1l-3.7 3.7a3.6 3.6 0 0 1-5.1 0"
+        transform="scale(.95)" />
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="8" y="8" width="11" height="12" rx="2" />
+      <path d="M15.5 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+    </symbol>
+    <symbol id="i-book" viewBox="0 0 24 24">
+      <path
+        d="M12 6.5C9.7 4.8 6.9 4.6 4 5.3v13c2.9-.7 5.7-.5 8 1.2 2.3-1.7 5.1-1.9 8-1.2v-13c-2.9-.7-5.7-.5-8 1.2ZM12 6.5v13" />
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14" />
+    </symbol>
+    <symbol id="i-up" viewBox="0 0 24 24">
+      <path d="M12 19V5M7 10l5-5 5 5" />
+    </symbol>
+    <symbol id="i-down" viewBox="0 0 24 24">
+      <path d="M12 5v14M7 14l5 5 5-5" />
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M9 7V4h6v3M6.5 7l.7 12a2 2 0 0 0 2 1.8h5.6a2 2 0 0 0 2-1.8l.7-12M10 11v5M14 11v5" />
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3l7 3v5c0 4.4-2.8 7.7-7 10-4.2-2.3-7-5.6-7-10V6l7-3Z" />
+      <path d="m9 12 2 2 4-4" />
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24">
+      <path d="M6 6l12 12M18 6 6 18" />
+    </symbol>
+  </svg>
+
+  <div class="workspace" role="main">
+    <div class="workspace-bar">
+      <h1 class="workspace-title"><span class="workspace-mark" aria-hidden="true"><svg class="icon">
+            <use href="#i-filter"></use>
+          </svg></span>Workspace</h1>
+      <div class="view-controls" role="group" aria-label="Visible views">
+        <span class="view-label">Show</span>
+        <button type="button" class="view-toggle" data-toggle="after" aria-pressed="true"><span class="view-dot"
+            aria-hidden="true"></span>After</button>
+        <button type="button" class="view-toggle" data-toggle="before" aria-pressed="true"><span class="view-dot"
+            aria-hidden="true"></span>Before</button>
+        <button type="button" class="view-toggle" data-toggle="filters" aria-pressed="true"><span class="view-dot"
+            aria-hidden="true"></span>Filters</button>
+      </div>
+      <div class="bar-actions">
+        <div class="save-status" id="save-status" data-state="saving" role="status" aria-live="polite"><span
+            class="status-dot" aria-hidden="true"></span><span id="save-label">Saving…</span></div>
+        <button type="button" class="button button-secondary" id="share-button" aria-label="Share filter settings"><svg
+            class="icon" aria-hidden="true">
+            <use href="#i-link"></use>
+          </svg><span class="share-full">Share filters</span><span class="share-short">Share</span></button>
+      </div>
+    </div>
+
+    <div class="workspace-body">
+      <section class="pane text-pane after-pane" id="after-panel" data-view="after" aria-labelledby="after-title">
+        <div class="pane-head">
+          <div class="pane-ident"><span class="pane-icon" aria-hidden="true"><svg class="icon">
+                <use href="#i-result"></use>
+              </svg></span>
+            <div>
+              <h2 class="pane-title" id="after-title">After</h2>
+              <p class="pane-subtitle">Filtered text</p>
+            </div>
+          </div><span class="live-badge" id="live-badge" data-state="working">Updating</span>
+        </div>
+        <div class="editor-body">
+          <article class="reader-article" aria-labelledby="after-title">
+            <div id="after" class="article-body" role="document" aria-label="Filtered text" aria-busy="true"
+              tabindex="0" data-placeholder="Enter text in Before to see the result here."></div>
+          </article>
+        </div>
+        <div class="pane-foot">
+          <div class="output-count"><strong id="after-count">0 characters</strong><span id="result-summary"
+              aria-live="polite">Getting things ready…</span></div>
+          <div class="output-actions"><button type="button" class="button button-secondary" id="prepare-reader"
+              aria-label="Prepare filtered text for browser Reader, opens a new tab"
+              title="Prepare for Edge or Safari Reader (opens a new tab)" disabled><svg class="icon" aria-hidden="true">
+                <use href="#i-book"></use>
+              </svg>Reader</button><button type="button" class="button button-primary" id="copy-output"
+              aria-label="Copy filtered text" disabled><svg class="icon" aria-hidden="true">
+                <use href="#i-copy"></use>
+              </svg><span class="copy-full">Copy text</span><span class="copy-short">Copy</span></button></div>
+        </div>
+      </section>
+
+      <section class="pane text-pane before-pane" id="before-panel" data-view="before" aria-labelledby="before-title">
+        <div class="pane-head">
+          <div class="pane-ident"><span class="pane-icon" aria-hidden="true"><svg class="icon">
+                <use href="#i-text"></use>
+              </svg></span>
+            <div>
+              <h2 class="pane-title" id="before-title">Before</h2>
+              <p class="pane-subtitle">Original text</p>
+            </div>
+          </div><button type="button" class="small-button" id="clear-text">Clear text</button>
+        </div>
+        <div class="editor-body"><textarea id="before" aria-label="Original text"
+            placeholder="Paste or type your text here…" spellcheck="false"></textarea></div>
+        <div class="pane-foot"><span id="before-count">0 characters</span></div>
+      </section>
+
+      <section class="pane filters-panel" id="filters-panel" data-view="filters" aria-labelledby="filters-title">
+        <div class="pane-head">
+          <div class="pane-ident"><span class="pane-icon" aria-hidden="true"><svg class="icon">
+                <use href="#i-filter"></use>
+              </svg></span>
+            <div>
+              <h2 class="pane-title" id="filters-title">Filters <span class="filter-count" id="filter-count">00</span>
+              </h2>
+              <p class="pane-subtitle">Applied from top to bottom</p>
+            </div>
+          </div><button type="button" class="small-button" id="clear-filters">Clear all</button>
+        </div>
+        <div class="rules-list" id="rules-list"></div>
+        <div class="filters-foot"><button type="button" class="button add-rule" id="add-rule"><svg class="icon"
+              aria-hidden="true">
+              <use href="#i-plus"></use>
+            </svg>Add a filter</button>
+          <p class="filter-tip">Empty replacement removes matches. JavaScript regex supports <strong>$1</strong> and
+            <strong>/pattern/flags</strong>.</p>
+        </div>
+      </section>
+    </div>
+
+    <nav class="mobile-tabs" role="tablist" aria-label="Workspace views">
+      <button type="button" class="mobile-tab" id="tab-after" data-tab="after" role="tab" aria-controls="after-panel"
+        aria-selected="true"><svg class="icon" aria-hidden="true">
+          <use href="#i-result"></use>
+        </svg>After</button>
+      <button type="button" class="mobile-tab" id="tab-before" data-tab="before" role="tab" aria-controls="before-panel"
+        aria-selected="false"><svg class="icon" aria-hidden="true">
+          <use href="#i-text"></use>
+        </svg>Before</button>
+      <button type="button" class="mobile-tab" id="tab-filters" data-tab="filters" role="tab"
+        aria-controls="filters-panel" aria-selected="false"><svg class="icon" aria-hidden="true">
+          <use href="#i-filter"></use>
+        </svg>Filters</button>
+    </nav>
+  </div>
+
+  <template id="rule-template">
+    <article class="rule">
+      <div class="rule-top"><span class="rule-number" aria-hidden="true"></span><span class="rule-label">Filter
+          rule</span>
+        <div class="rule-actions"><button type="button" class="icon-button" data-action="up" title="Move filter up"><svg
+              class="icon" aria-hidden="true">
+              <use href="#i-up"></use>
+            </svg></button><button type="button" class="icon-button" data-action="down" title="Move filter down"><svg
+              class="icon" aria-hidden="true">
+              <use href="#i-down"></use>
+            </svg></button><button type="button" class="icon-button delete" data-action="delete"
+            title="Delete filter"><svg class="icon" aria-hidden="true">
+              <use href="#i-trash"></use>
+            </svg></button></div>
+      </div>
+      <div class="mode-row">
+        <div class="mode-switch" role="group" aria-label="Find mode"><button type="button" data-action="mode"
+            data-mode="text" aria-pressed="true">Text</button><button type="button" data-action="mode" data-mode="regex"
+            aria-pressed="false"><span class="regex-symbol">.*</span> Regex</button></div><label
+          class="switch-label"><input type="checkbox" data-field="enabled" checked><span class="switch-track"
+            aria-hidden="true"></span><span class="switch-text">On</span></label>
+      </div>
+      <div class="rule-fields">
+        <div class="find-fields"><label class="field find-field"><span class="field-label">Find</span><input type="text"
+              data-field="find" placeholder="Text to find" autocomplete="off" autocapitalize="off"
+              spellcheck="false"></label><label class="field flags-field" hidden><span
+              class="field-label">Flags</span><input type="text" data-field="flags" placeholder="g" autocomplete="off"
+              autocapitalize="off" spellcheck="false"
+              title="JavaScript regex flags: g replaces all matches; i ignores case. Leave blank to replace only the first match."></label>
+        </div><label class="field replacement-field"><span class="field-label">Replace with <span
+              class="replacement-hint">Empty removes</span></span><textarea data-field="replace" rows="1"
+            placeholder="Leave empty to remove" autocomplete="off" autocapitalize="off"
+            spellcheck="false"></textarea></label>
+      </div>
+      <div class="rule-bottom"><label class="case-check"><input type="checkbox" data-field="caseSensitive" checked>
+          Match case</label><span class="regex-hint" hidden>g: all · i: ignore case</span><span
+          class="rule-result">Checking…</span></div>
+      <p class="rule-error" hidden></p>
+    </article>
+  </template>
+
+  <dialog id="share-dialog" aria-labelledby="share-title" aria-describedby="share-description">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 class="dialog-title" id="share-title">Share filter settings</h2><button type="button" class="icon-button"
+          id="share-close" aria-label="Close share dialog"><svg class="icon" aria-hidden="true">
+            <use href="#i-x"></use>
+          </svg></button>
+      </div>
+      <p class="dialog-copy" id="share-description">Copy this URL to share your find and replace rules.</p>
+      <label class="share-label" for="share-link">Settings URL</label>
+      <div class="share-row"><input id="share-link" type="text" readonly spellcheck="false"><button type="button"
+          class="button button-primary" id="copy-link"><svg class="icon" aria-hidden="true">
+            <use href="#i-copy"></use>
+          </svg><span>Copy link</span></button></div>
+      <p class="share-feedback" id="share-feedback" role="status" aria-live="polite" hidden></p>
+      <div class="share-privacy"><svg class="icon" aria-hidden="true">
+          <use href="#i-shield"></use>
+        </svg><span>The URL contains your filter and replacement values, <strong>not your paragraph</strong>. Anyone
+          with the link, and the page’s hosting server, can see those values.</span></div>
+      <p class="share-warning" id="share-warning" hidden></p>
+      <div class="dialog-actions"><button type="button" class="button button-secondary" id="share-done">Done</button>
+      </div>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-message"></span><button type="button"
+      id="toast-action" hidden></button></div>
+  <noscript>
+    <div
+      style="position:fixed;inset:0;display:grid;place-items:center;background:white;color:#213128;font:16px sans-serif">
+      JavaScript is needed to run the workspace.</div>
+  </noscript>
+
+  <script src="script.js"></script>
+  <script type="module"
+    src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
+    integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw=="
+    data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}'
+    crossorigin="anonymous"></script>
+</body>
+
+</html>
