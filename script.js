@@ -74,14 +74,12 @@
     main.className = 'reader-main';
     if (valid) {
       const article = document.createElement('article');
-      const heading = document.createElement('h1');
-      heading.textContent = 'Filtered text';
       const output = document.createElement('div');
       output.id = 'after';
       output.setAttribute('role', 'document');
       output.setAttribute('aria-label', 'Filtered text');
       renderParagraphText(output, snapshot.text);
-      article.append(heading, output);
+      article.append(output);
       main.append(article);
     } else {
       const heading = document.createElement('h1');
@@ -136,7 +134,7 @@
       find: typeof data.find === 'string' ? data.find : '',
       replace: typeof data.replace === 'string' ? data.replace : '',
       mode: data.mode === 'regex' ? 'regex' : 'text',
-      flags: typeof data.flags === 'string' ? data.flags : 'g',
+      flags: typeof data.flags === 'string' ? data.flags : 'gm',
       enabled: data.enabled !== false,
       caseSensitive: data.caseSensitive !== false
     };
@@ -145,7 +143,7 @@
     const mode = data && ['off', 'remove', 'insert'].includes(data.mode) ? data.mode : 'off';
     const removeWith = data && data.removeWith === 'space' ? 'space' : 'empty';
     const pattern = data && typeof data.pattern === 'string' ? data.pattern : '';
-    const flags = data && typeof data.flags === 'string' ? data.flags : 'g';
+    const flags = data && typeof data.flags === 'string' ? data.flags : 'gm';
     const position = data && ['after', 'before', 'replace'].includes(data.position) ? data.position : 'after';
     const breakType = data && data.breakType === 'double' ? 'double' : 'single';
     return { mode, removeWith, pattern, flags, position, breakType };
@@ -155,7 +153,7 @@
     return { mode, removeWith, pattern, flags, position, breakType };
   }
   function isDefaultLineBreaks(lb) {
-    return lb.mode === 'off' && lb.removeWith === 'empty' && lb.pattern === '' && lb.flags === 'g' && lb.position === 'after' && lb.breakType === 'single';
+    return lb.mode === 'off' && lb.removeWith === 'empty' && lb.pattern === '' && (lb.flags === 'gm' || lb.flags === 'g') && lb.position === 'after' && lb.breakType === 'single';
   }
   function isValidLineBreaksData(data) {
     return !!data && typeof data === 'object' &&
@@ -387,7 +385,7 @@
         outcomes.push({ id: rule.id, state: 'error', count: 0, message: error && error.message ? error.message : 'Invalid expression' });
       }
     }
-    const lb = payload.lineBreaks || { mode: 'off', removeWith: 'empty', pattern: '', flags: 'g', position: 'after', breakType: 'single' };
+    const lb = payload.lineBreaks || { mode: 'off', removeWith: 'empty', pattern: '', flags: 'gm', position: 'after', breakType: 'single' };
     let lineBreaksOutcome = { state: 'off', count: 0 };
     if (lb.mode === 'remove') {
       if (onRule) onRule('__lineBreaks__');

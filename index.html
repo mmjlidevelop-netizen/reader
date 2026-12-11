@@ -182,9 +182,9 @@
                       id="lb-pattern" placeholder="e.g. [。！？]|\.\s+" autocomplete="off" autocapitalize="off"
                       spellcheck="false"></label>
                   <label class="field flags-field"><span class="field-label">Flags</span><input type="text"
-                      id="lb-flags" value="g" placeholder="g" autocomplete="off" autocapitalize="off"
+                      id="lb-flags" value="gm" placeholder="gm" autocomplete="off" autocapitalize="off"
                       spellcheck="false"
-                      title="JavaScript regex flags: g matches all; i ignores case."></label>
+                      title="JavaScript regex flags: g matches all; m matches start/end of each line (^ and $); i ignores case."></label>
                 </div>
                 <div class="lb-option-group">
                   <span class="field-label">Insert position</span>
@@ -260,16 +260,16 @@
         <div class="find-fields"><label class="field find-field"><span class="field-label">Find</span><input type="text"
               data-field="find" placeholder="Text to find" autocomplete="off" autocapitalize="off"
               spellcheck="false"></label><label class="field flags-field" hidden><span
-              class="field-label">Flags</span><input type="text" data-field="flags" placeholder="g" autocomplete="off"
+              class="field-label">Flags</span><input type="text" data-field="flags" placeholder="gm" autocomplete="off"
               autocapitalize="off" spellcheck="false"
-              title="JavaScript regex flags: g replaces all matches; i ignores case. Leave blank to replace only the first match."></label>
+              title="JavaScript regex flags: g replaces all matches; m matches start/end of each line (^ and $); i ignores case. Leave blank to replace only the first match."></label>
         </div><label class="field replacement-field"><span class="field-label">Replace with <span
               class="replacement-hint">Empty removes</span></span><textarea data-field="replace" rows="1"
             placeholder="Leave empty to remove" autocomplete="off" autocapitalize="off"
             spellcheck="false"></textarea></label>
       </div>
       <div class="rule-bottom"><label class="case-check"><input type="checkbox" data-field="caseSensitive" checked>
-          Match case</label><span class="regex-hint" hidden>g: all · i: ignore case</span><span
+          Match case</label><span class="regex-hint" hidden>g: all · m: lines · i: case</span><span
           class="rule-result">Checking…</span></div>
       <p class="rule-error" hidden></p>
     </article>
@@ -308,11 +308,6 @@
   </noscript>
 
   <script src="script.js"></script>
-  <script type="module"
-    src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"
-    integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw=="
-    data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}'
-    crossorigin="anonymous"></script>
 </body>
 
 </html>
