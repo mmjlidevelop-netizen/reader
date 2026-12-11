@@ -101,6 +101,9 @@
     before: $('#before'), after: $('#after'), beforeCount: $('#before-count'), afterCount: $('#after-count'),
     resultSummary: $('#result-summary'), liveBadge: $('#live-badge'), saveStatus: $('#save-status'), saveLabel: $('#save-label'),
     rules: $('#rules-list'), filterCount: $('#filter-count'), clearFilters: $('#clear-filters'), addRule: $('#add-rule'),
+    lineBreaksCard: $('#line-breaks-card'), lineBreaksToggle: $('#line-breaks-toggle'), lineBreaksBody: $('#line-breaks-body'),
+    lineBreaksStatus: $('#line-breaks-status'), lbRemoveOptions: $('#lb-remove-options'), lbInsertOptions: $('#lb-insert-options'),
+    lbPattern: $('#lb-pattern'), lbFlags: $('#lb-flags'), lbResult: $('#lb-result'), lbError: $('#lb-error'),
     clearText: $('#clear-text'), copyOutput: $('#copy-output'), prepareReader: $('#prepare-reader'), template: $('#rule-template'),
     shareButton: $('#share-button'), shareDialog: $('#share-dialog'), shareClose: $('#share-close'), shareDone: $('#share-done'),
     shareLink: $('#share-link'), copyLink: $('#copy-link'), shareFeedback: $('#share-feedback'), shareWarning: $('#share-warning'),
@@ -138,6 +141,30 @@
       caseSensitive: data.caseSensitive !== false
     };
   }
+  function makeLineBreaks(data = {}) {
+    const mode = data && ['off', 'remove', 'insert'].includes(data.mode) ? data.mode : 'off';
+    const removeWith = data && data.removeWith === 'space' ? 'space' : 'empty';
+    const pattern = data && typeof data.pattern === 'string' ? data.pattern : '';
+    const flags = data && typeof data.flags === 'string' ? data.flags : 'g';
+    const position = data && ['after', 'before', 'replace'].includes(data.position) ? data.position : 'after';
+    const breakType = data && data.breakType === 'double' ? 'double' : 'single';
+    return { mode, removeWith, pattern, flags, position, breakType };
+  }
+  function serializedLineBreaks() {
+    const { mode, removeWith, pattern, flags, position, breakType } = state.lineBreaks;
+    return { mode, removeWith, pattern, flags, position, breakType };
+  }
+  function isDefaultLineBreaks(lb) {
+    return lb.mode === 'off' && lb.removeWith === 'empty' && lb.pattern === '' && lb.flags === 'g' && lb.position === 'after' && lb.breakType === 'single';
+  }
+  function isValidLineBreaksData(data) {
+    return !!data && typeof data === 'object' &&
+      ['off', 'remove', 'insert'].includes(data.mode) &&
+      (data.removeWith === 'empty' || data.removeWith === 'space') &&
+      typeof data.pattern === 'string' && typeof data.flags === 'string' &&
+      ['after', 'before', 'replace'].includes(data.position) &&
+      (data.breakType === 'single' || data.breakType === 'double');
+  }
   function normalizedUi(ui) {
     const defaults = { after: true, before: true, filters: true };
     const desktop = { ...defaults };
@@ -146,7 +173,8 @@
     }
     if (!desktop.after && !desktop.before) desktop.after = true;
     const mobile = ui && ['after', 'before', 'filters'].includes(ui.mobile) ? ui.mobile : 'after';
-    return { desktop, mobile };
+    const lineBreaksOpen = !!(ui && ui.lineBreaksOpen);
+    return { desktop, mobile, lineBreaksOpen };
   }
   function serializedRules() {
     return state.rules.map(({ find, replace, mode, flags, enabled, caseSensitive }) => ({ find, replace, mode, flags, enabled, caseSensitive }));
@@ -157,7 +185,7 @@
       typeof rule.enabled === 'boolean' && typeof rule.caseSensitive === 'boolean';
   }
   function getInitialState() {
-    const fallback = { text: '', rules: [makeRule()], ui: normalizedUi() };
+    const fallback = { text: '', rules: [makeRule()], lineBreaks: makeLineBreaks(), ui: normalizedUi() };
     let raw = null;
     try { raw = localStorage.getItem(STORAGE_KEY); }
     catch (_) { storageReadable = false; return fallback; }
@@ -165,7 +193,10 @@
     try {
       const saved = JSON.parse(raw);
       if (saved && saved.version === 1 && typeof saved.text === 'string' && Array.isArray(saved.rules) && saved.rules.every(isValidRuleData)) {
-        return { text: saved.text, rules: saved.rules.map(makeRule), ui: normalizedUi(saved.ui) };
+        const lineBreaks = saved.lineBreaks !== undefined && isValidLineBreaksData(saved.lineBreaks)
+          ? makeLineBreaks(saved.lineBreaks)
+          : makeLineBreaks();
+        return { text: saved.text, rules: saved.rules.map(makeRule), lineBreaks, ui: normalizedUi(saved.ui) };
       }
     } catch (_) { /* A damaged saved state should not prevent the page opening. */ }
     sharedMessage = 'The previous workspace could not be read.';
@@ -189,7 +220,9 @@
   function encodedSettings() {
     const rules = serializedRules();
     if (rules.length > 500) throw new Error('This setup has too many filters for a shareable URL.');
-    const encoded = encodePayload({ version: 1, rules });
+    const payload = { version: 1, rules };
+    if (!isDefaultLineBreaks(state.lineBreaks)) payload.lineBreaks = serializedLineBreaks();
+    const encoded = encodePayload(payload);
     if (encoded.length > 1000000) throw new Error('This setup is too large for a shareable URL.');
     return encoded;
   }
@@ -199,7 +232,10 @@
     try {
       const payload = decodePayload(params.get(SHARE_PARAM) || '');
       if (!payload || payload.version !== 1 || !Array.isArray(payload.rules) || payload.rules.length > 500 || !payload.rules.every(isValidRuleData)) throw new Error('Invalid settings');
+      if (payload.lineBreaks !== undefined && !isValidLineBreaksData(payload.lineBreaks)) throw new Error('Invalid line breaks');
       state.rules = payload.rules.map(makeRule);
+      state.lineBreaks = payload.lineBreaks !== undefined ? makeLineBreaks(payload.lineBreaks) : makeLineBreaks();
+      if (state.lineBreaks.mode !== 'off') state.ui.lineBreaksOpen = true;
       urlLinked = true;
       sharedMessage = 'Shared filters loaded. Your original text was not changed.';
       return true;
@@ -233,7 +269,7 @@
     clearTimeout(saveTimer);
     saveTimer = 0;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, text: state.text, rules: serializedRules(), ui: state.ui }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, text: state.text, rules: serializedRules(), lineBreaks: serializedLineBreaks(), ui: state.ui }));
       storageReadable = true;
       storageWarningShown = false;
       setSaveStatus('saved', 'Saved');
@@ -351,7 +387,47 @@
         outcomes.push({ id: rule.id, state: 'error', count: 0, message: error && error.message ? error.message : 'Invalid expression' });
       }
     }
-    return { text: value, outcomes, totalMatches, applied };
+    const lb = payload.lineBreaks || { mode: 'off', removeWith: 'empty', pattern: '', flags: 'g', position: 'after', breakType: 'single' };
+    let lineBreaksOutcome = { state: 'off', count: 0 };
+    if (lb.mode === 'remove') {
+      if (onRule) onRule('__lineBreaks__');
+      let count = 0;
+      const expression = lb.removeWith === 'space' ? /(?:\r\n|\r|\n)+/g : /\r\n|\r|\n/g;
+      const replacement = lb.removeWith === 'space' ? ' ' : '';
+      value = value.replace(expression, () => { count++; return replacement; });
+      totalMatches += count;
+      applied++;
+      lineBreaksOutcome = { state: 'ok', count };
+    } else if (lb.mode === 'insert') {
+      if (onRule) onRule('__lineBreaks__');
+      if (lb.pattern === '') {
+        lineBreaksOutcome = { state: 'empty', count: 0 };
+      } else {
+        try {
+          const parts = regexParts(lb.pattern, lb.flags);
+          const expression = new RegExp(parts.pattern, parts.flags);
+          const nl = lb.breakType === 'double' ? '\n\n' : '\n';
+          let count = 0;
+          if (expression.global) {
+            for (const match of value.matchAll(expression)) count++;
+          } else {
+            count = expression.test(value) ? 1 : 0;
+            expression.lastIndex = 0;
+          }
+          if (count) {
+            if (lb.position === 'before') value = value.replace(expression, match => nl + match);
+            else if (lb.position === 'replace') value = value.replace(expression, () => nl);
+            else value = value.replace(expression, match => match + nl);
+          }
+          totalMatches += count;
+          applied++;
+          lineBreaksOutcome = { state: 'ok', count };
+        } catch (error) {
+          lineBreaksOutcome = { state: 'error', count: 0, message: error && error.message ? error.message : 'Invalid expression' };
+        }
+      }
+    }
+    return { text: value, outcomes, lineBreaksOutcome, totalMatches, applied };
   }
 
   function characterCount(text) { let count = 0; for (const character of text) count++; return count; }
@@ -408,10 +484,61 @@
     else if (value === '\t') hint.textContent = '1 tab';
     else hint.textContent = '';
   }
+  function updateClearFiltersButton() {
+    els.clearFilters.disabled = state.rules.length === 0 && isDefaultLineBreaks(state.lineBreaks);
+  }
+  function renderLineBreaks() {
+    const lb = state.lineBreaks;
+    const open = !!state.ui.lineBreaksOpen;
+    els.lineBreaksToggle.setAttribute('aria-expanded', String(open));
+    els.lineBreaksBody.hidden = !open;
+    els.lineBreaksCard.dataset.active = String(lb.mode !== 'off');
+    els.lbRemoveOptions.hidden = lb.mode !== 'remove';
+    els.lbInsertOptions.hidden = lb.mode !== 'insert';
+    els.lineBreaksCard.querySelectorAll('[data-lb-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lbMode === lb.mode)));
+    els.lineBreaksCard.querySelectorAll('[data-lb-remove]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lbRemove === lb.removeWith)));
+    els.lineBreaksCard.querySelectorAll('[data-lb-position]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lbPosition === lb.position)));
+    els.lineBreaksCard.querySelectorAll('[data-lb-break]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lbBreak === lb.breakType)));
+    if (els.lbPattern.value !== lb.pattern) els.lbPattern.value = lb.pattern;
+    if (els.lbFlags.value !== lb.flags) els.lbFlags.value = lb.flags;
+    if (lb.mode === 'off') {
+      els.lineBreaksCard.classList.remove('has-error');
+      els.lineBreaksStatus.textContent = 'Off';
+      els.lbResult.textContent = 'Off';
+      els.lbError.hidden = true;
+      els.lbError.textContent = '';
+    }
+    updateClearFiltersButton();
+  }
+  function setLineBreaksResult(outcome) {
+    const lb = state.lineBreaks;
+    const isError = !!outcome && outcome.state === 'error';
+    els.lineBreaksCard.classList.toggle('has-error', isError);
+    if (!outcome || lb.mode === 'off' || outcome.state === 'off') {
+      els.lbResult.textContent = 'Off';
+      els.lineBreaksStatus.textContent = 'Off';
+      els.lbError.hidden = true;
+      els.lbError.textContent = '';
+      return;
+    }
+    if (outcome.state === 'empty') {
+      els.lbResult.textContent = 'Add a regex pattern';
+      els.lineBreaksStatus.textContent = 'Insert · Needs regex';
+    } else if (outcome.state === 'error') {
+      els.lbResult.textContent = 'Skipped';
+      els.lineBreaksStatus.textContent = 'Insert · Error';
+    } else {
+      const label = matchesLabel(outcome.count);
+      els.lbResult.textContent = label;
+      els.lineBreaksStatus.textContent = (lb.mode === 'remove' ? 'Remove · ' : 'Insert · ') + label;
+    }
+    els.lbError.hidden = !isError;
+    els.lbError.textContent = isError ? outcome.message : '';
+  }
   function renderRules() {
     els.rules.replaceChildren();
     els.filterCount.textContent = String(state.rules.length).padStart(2, '0');
-    els.clearFilters.disabled = state.rules.length === 0;
+    updateClearFiltersButton();
     if (!state.rules.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-rules';
@@ -500,7 +627,8 @@
     els.after.dataset.placeholder = state.text ? 'Nothing left after filtering.' : 'Enter text in Before to see the result here.';
     els.after.setAttribute('aria-busy', 'false');
     els.afterCount.textContent = charactersLabel(resultText);
-    const errors = result.outcomes.filter(outcome => outcome.state === 'error').length;
+    const lbError = result.lineBreaksOutcome && result.lineBreaksOutcome.state === 'error' ? 1 : 0;
+    const errors = result.outcomes.filter(outcome => outcome.state === 'error').length + lbError;
     els.liveBadge.dataset.state = errors ? 'error' : 'live';
     els.liveBadge.textContent = errors ? errors + ' skipped' : 'Live';
     const replacements = new Intl.NumberFormat().format(result.totalMatches) + (result.totalMatches === 1 ? ' replacement' : ' replacements');
@@ -508,6 +636,7 @@
     els.copyOutput.disabled = false;
     els.prepareReader.disabled = !resultText.trim();
     setRuleResults(result.outcomes);
+    setLineBreaksResult(result.lineBreaksOutcome);
   }
   function failProcessing(message, version, ruleId) {
     if (version !== processVersion) return;
@@ -523,11 +652,19 @@
     els.liveBadge.textContent = 'Needs attention';
     els.copyOutput.disabled = true;
     els.prepareReader.disabled = true;
-    if (ruleId) setRuleResults([{ id: ruleId, state: 'error', message, count: 0 }]);
+    if (ruleId === '__lineBreaks__') {
+      state.ui.lineBreaksOpen = true;
+      renderLineBreaks();
+      setLineBreaksResult({ state: 'error', message, count: 0 });
+    } else if (ruleId) {
+      setRuleResults([{ id: ruleId, state: 'error', message, count: 0 }]);
+    }
   }
   function fallbackTransform(payload, version) {
     if (version !== processVersion) return;
-    if (!workerFallbackNotified && payload.rules.some(rule => rule.enabled && rule.mode === 'regex' && rule.find)) {
+    const hasRegex = payload.rules.some(rule => rule.enabled && rule.mode === 'regex' && rule.find) ||
+      (payload.lineBreaks && payload.lineBreaks.mode === 'insert' && payload.lineBreaks.pattern);
+    if (!workerFallbackNotified && hasRegex) {
       workerFallbackNotified = true;
       toast('Background processing is unavailable. Complex regular expressions may slow the page.');
     }
@@ -545,7 +682,7 @@
   } catch (_) { workerUrl = null; }
   function runTransform(version) {
     if (version !== processVersion) return;
-    const payload = { text: state.text, rules: state.rules.map(rule => ({ ...rule })) };
+    const payload = { text: state.text, rules: state.rules.map(rule => ({ ...rule })), lineBreaks: { ...state.lineBreaks } };
     if (!workerUrl) { fallbackTransform(payload, version); return; }
     let currentRuleId = null;
     try {
@@ -680,10 +817,66 @@
     if (card) { card.scrollIntoView({ block: 'nearest' }); card.querySelector('[data-field="find"]').focus({ preventScroll: true }); }
   });
   els.clearFilters.addEventListener('click', () => {
-    if (!state.rules.length) return;
-    const previous = state.rules.slice();
-    state.rules = []; renderRules(); changedRules(); els.addRule.focus();
-    toast('All filters cleared.', 'Undo', () => { state.rules = previous.concat(state.rules); renderRules(); changedRules(); });
+    if (!state.rules.length && isDefaultLineBreaks(state.lineBreaks)) return;
+    const previousRules = state.rules.slice();
+    const previousLineBreaks = { ...state.lineBreaks };
+    state.rules = [];
+    state.lineBreaks = makeLineBreaks();
+    renderRules(); renderLineBreaks(); changedRules(); els.addRule.focus();
+    toast('All filters cleared.', 'Undo', () => {
+      state.rules = previousRules.concat(state.rules);
+      state.lineBreaks = makeLineBreaks(previousLineBreaks);
+      renderRules(); renderLineBreaks(); changedRules();
+    });
+  });
+  els.lineBreaksToggle.addEventListener('click', () => {
+    state.ui.lineBreaksOpen = !state.ui.lineBreaksOpen;
+    renderLineBreaks();
+    scheduleSave();
+  });
+  els.lineBreaksCard.addEventListener('click', event => {
+    const modeButton = event.target.closest('button[data-lb-mode]');
+    if (modeButton) {
+      const nextMode = modeButton.dataset.lbMode;
+      if (state.lineBreaks.mode === nextMode) return;
+      state.lineBreaks.mode = nextMode;
+      renderLineBreaks(); changedRules();
+      if (nextMode === 'insert' && state.lineBreaks.pattern === '') els.lbPattern.focus();
+      return;
+    }
+    const removeButton = event.target.closest('button[data-lb-remove]');
+    if (removeButton) {
+      const nextRemove = removeButton.dataset.lbRemove;
+      if (state.lineBreaks.removeWith === nextRemove) return;
+      state.lineBreaks.removeWith = nextRemove;
+      renderLineBreaks(); changedRules();
+      return;
+    }
+    const posButton = event.target.closest('button[data-lb-position]');
+    if (posButton) {
+      const nextPos = posButton.dataset.lbPosition;
+      if (state.lineBreaks.position === nextPos) return;
+      state.lineBreaks.position = nextPos;
+      renderLineBreaks(); changedRules();
+      return;
+    }
+    const breakButton = event.target.closest('button[data-lb-break]');
+    if (breakButton) {
+      const nextBreak = breakButton.dataset.lbBreak;
+      if (state.lineBreaks.breakType === nextBreak) return;
+      state.lineBreaks.breakType = nextBreak;
+      renderLineBreaks(); changedRules();
+    }
+  });
+  els.lbPattern.addEventListener('input', () => {
+    state.lineBreaks.pattern = els.lbPattern.value;
+    updateClearFiltersButton();
+    changedRules();
+  });
+  els.lbFlags.addEventListener('input', () => {
+    state.lineBreaks.flags = els.lbFlags.value;
+    updateClearFiltersButton();
+    changedRules();
   });
   els.rules.addEventListener('input', event => {
     const target = event.target;
@@ -783,7 +976,7 @@
   });
   window.addEventListener('popstate', () => {
     const imported = importSharedSettings();
-    if (imported) { renderRules(); scheduleSave(); queueTransform(); }
+    if (imported) { renderRules(); renderLineBreaks(); scheduleSave(); queueTransform(); }
     if (sharedMessage && new URLSearchParams(location.search).has(SHARE_PARAM)) toast(sharedMessage);
   });
   window.addEventListener('pagehide', () => { if (saveTimer) persist(); cancelProcessing(); });
@@ -793,6 +986,7 @@
   els.before.value = state.text;
   updateBefore();
   renderRules();
+  renderLineBreaks();
   applyLayout();
   if (sharedMessage) toast(sharedMessage);
   scheduleSave();
