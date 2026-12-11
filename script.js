@@ -131,6 +131,7 @@
   function makeRule(data = {}) {
     return {
       id: String(++nextRuleId),
+      name: typeof data.name === 'string' ? data.name : '',
       find: typeof data.find === 'string' ? data.find : '',
       replace: typeof data.replace === 'string' ? data.replace : '',
       mode: data.mode === 'regex' ? 'regex' : 'text',
@@ -175,10 +176,14 @@
     return { desktop, mobile, lineBreaksOpen };
   }
   function serializedRules() {
-    return state.rules.map(({ find, replace, mode, flags, enabled, caseSensitive }) => ({ find, replace, mode, flags, enabled, caseSensitive }));
+    return state.rules.map(({ name, find, replace, mode, flags, enabled, caseSensitive }) => (
+      name ? { name, find, replace, mode, flags, enabled, caseSensitive }
+        : { find, replace, mode, flags, enabled, caseSensitive }
+    ));
   }
   function isValidRuleData(rule) {
-    return !!rule && typeof rule === 'object' && typeof rule.find === 'string' && typeof rule.replace === 'string' &&
+    return !!rule && typeof rule === 'object' && (rule.name === undefined || typeof rule.name === 'string') &&
+      typeof rule.find === 'string' && typeof rule.replace === 'string' &&
       (rule.mode === 'text' || rule.mode === 'regex') && typeof rule.flags === 'string' &&
       typeof rule.enabled === 'boolean' && typeof rule.caseSensitive === 'boolean';
   }
@@ -533,6 +538,10 @@
     els.lbError.hidden = !isError;
     els.lbError.textContent = isError ? outcome.message : '';
   }
+  function ruleAccessibleLabel(rule, index) {
+    const name = rule.name.trim();
+    return 'Filter ' + (index + 1) + (name ? ': ' + name : '');
+  }
   function renderRules() {
     els.rules.replaceChildren();
     els.filterCount.textContent = String(state.rules.length).padStart(2, '0');
@@ -551,12 +560,15 @@
       card.dataset.ruleId = rule.id;
       card.classList.toggle('is-disabled', !rule.enabled);
       card.querySelector('.rule-number').textContent = String(index + 1).padStart(2, '0');
-      card.setAttribute('aria-label', 'Filter ' + (index + 1));
+      card.setAttribute('aria-label', ruleAccessibleLabel(rule, index));
+      const nameInput = card.querySelector('[data-field="name"]');
       const find = card.querySelector('[data-field="find"]');
       const replace = card.querySelector('[data-field="replace"]');
       const flags = card.querySelector('[data-field="flags"]');
       const enabled = card.querySelector('[data-field="enabled"]');
       const caseSensitive = card.querySelector('[data-field="caseSensitive"]');
+      nameInput.value = rule.name;
+      nameInput.setAttribute('aria-label', 'Name for filter ' + (index + 1));
       find.value = rule.find;
       replace.value = rule.replace;
       flags.value = rule.flags;
@@ -878,13 +890,26 @@
   });
   els.rules.addEventListener('input', event => {
     const target = event.target;
-    if (!target.matches('[data-field="find"], [data-field="replace"], [data-field="flags"]')) return;
+    if (!target.matches('[data-field="name"], [data-field="find"], [data-field="replace"], [data-field="flags"]')) return;
     const card = target.closest('.rule');
-    const rule = state.rules.find(item => item.id === card.dataset.ruleId);
-    if (!rule) return;
+    const index = state.rules.findIndex(item => item.id === card.dataset.ruleId);
+    if (index < 0) return;
+    const rule = state.rules[index];
     rule[target.dataset.field] = target.value;
+    if (target.dataset.field === 'name') {
+      card.setAttribute('aria-label', ruleAccessibleLabel(rule, index));
+      syncSettingsUrl();
+      scheduleSave();
+      return;
+    }
     if (target.dataset.field === 'replace') updateReplaceHint(card, target.value);
     changedRules();
+  });
+  els.rules.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && event.target.matches('[data-field="name"]')) {
+      event.preventDefault();
+      event.target.blur();
+    }
   });
   els.rules.addEventListener('change', event => {
     const target = event.target;

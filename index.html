@@ -236,8 +236,8 @@
 
   <template id="rule-template">
     <article class="rule">
-      <div class="rule-top"><span class="rule-number" aria-hidden="true"></span><span class="rule-label">Filter
-          rule</span>
+      <div class="rule-top"><span class="rule-number" aria-hidden="true"></span><input type="text" class="rule-name"
+          data-field="name" placeholder="Filter rule" maxlength="80" autocomplete="off" spellcheck="false">
         <div class="rule-actions"><button type="button" class="icon-button" data-action="up" title="Move filter up"><svg
               class="icon" aria-hidden="true">
               <use href="#i-up"></use>
@@ -292,8 +292,8 @@
       <p class="share-feedback" id="share-feedback" role="status" aria-live="polite" hidden></p>
       <div class="share-privacy"><svg class="icon" aria-hidden="true">
           <use href="#i-shield"></use>
-        </svg><span>The URL contains your filter and replacement values, <strong>not your paragraph</strong>. Anyone
-          with the link, and the page’s hosting server, can see those values.</span></div>
+        </svg><span>The URL contains your filter names, rules, and replacement values, <strong>not your
+            paragraph</strong>. Anyone with the link, and the page’s hosting server, can see those values.</span></div>
       <p class="share-warning" id="share-warning" hidden></p>
       <div class="dialog-actions"><button type="button" class="button button-secondary" id="share-done">Done</button>
       </div>

@@ -103,9 +103,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .rule.has-error { border-color: #7a3f36; background: #251918; }
 .rule.is-disabled { background: #141c17; border-color: #202d25; }
 .rule-top { display: flex; align-items: center; gap: 7px; margin-bottom: 9px; }
-.rule-number { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: #213328; color: #a8ceb0; font: 700 10px/1 var(--mono); }
+.rule-number { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: #213328; color: #a8ceb0; font: 700 10px/1 var(--mono); }
 .rule-label { color: #a3baa9; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-.rule-actions { margin-left: auto; display: flex; gap: 1px; }
+.rule-name { flex: 1 1 auto; min-width: 0; height: 26px; padding: 0 6px; border: 1px solid transparent; border-radius: 6px; outline: none; background: transparent; color: #dce8df; font: 700 12px/1 var(--sans); text-overflow: ellipsis; transition: background .15s, border-color .15s; }
+.rule-name::placeholder { color: #8da693; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.rule-name:hover { background: rgba(17, 25, 20, .55); border-color: #2b3d33; }
+.rule-name:focus { background: var(--surface-input); border-color: #679e76; box-shadow: 0 0 0 3px rgba(103, 158, 118, .22); }
+.rule.is-disabled .rule-name { color: #8fa695; }
+.rule-actions { flex: none; margin-left: auto; display: flex; gap: 1px; }
 .icon-button { width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8da693; }
 .icon-button .icon { width: 14px; height: 14px; }
 .icon-button:hover:not(:disabled) { background: #233329; color: #c7e6ce; }
@@ -244,7 +249,8 @@ dialog::backdrop { background: rgba(5, 10, 7, .72); backdrop-filter: blur(3px); 
   .mobile-tab .icon { width: 19px; height: 19px; }
   .mobile-tab[aria-selected="true"] { color: #b8e3c0; }
   .mobile-tab[aria-selected="true"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 4px 4px; background: #75b880; }
-  .field input, .field textarea { font-size: 16px; }
+  .rule-name, .field input, .field textarea { font-size: 16px; }
+  .rule-name { height: 30px; }
   .field textarea { height: 39px; }
   .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 }
