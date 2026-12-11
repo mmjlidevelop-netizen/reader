@@ -22,8 +22,10 @@
     document.title = valid ? 'Filtered text' : 'Reader snapshot unavailable';
     document.body.className = 'reader-document';
     const notice = document.createElement('aside');
+    notice.id = 'reader-notice';
     notice.className = 'reader-notice banner';
     notice.setAttribute('aria-label', 'Browser Reader instructions');
+    notice.hidden = true;
     const noticeText = document.createElement('p');
     if (valid) {
       const emphasis = document.createElement('strong');
@@ -34,6 +36,40 @@
       noticeText.textContent = 'This temporary Reader snapshot is no longer available in this tab.';
     }
     notice.append(noticeText);
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const helpButton = document.createElement('button');
+    helpButton.type = 'button';
+    helpButton.className = 'reader-help-button';
+    helpButton.setAttribute('aria-controls', 'reader-notice');
+    helpButton.setAttribute('aria-expanded', 'false');
+    helpButton.setAttribute('aria-label', 'Show Reader instructions');
+    helpButton.title = 'Reader instructions';
+    const helpIcon = document.createElementNS(svgNS, 'svg');
+    helpIcon.setAttribute('class', 'icon');
+    helpIcon.setAttribute('viewBox', '0 0 24 24');
+    helpIcon.setAttribute('aria-hidden', 'true');
+    const qPath = document.createElementNS(svgNS, 'path');
+    qPath.setAttribute('d', 'M9.1 9a3 3 0 0 1 5.8 1c0 1.8-2.9 2.1-2.9 4');
+    const qDot = document.createElementNS(svgNS, 'circle');
+    qDot.setAttribute('cx', '12');
+    qDot.setAttribute('cy', '17.5');
+    qDot.setAttribute('r', '1.05');
+    qDot.setAttribute('fill', 'currentColor');
+    qDot.setAttribute('stroke', 'none');
+    helpIcon.append(qPath, qDot);
+    helpButton.append(helpIcon);
+    const setNoticeVisible = visible => {
+      notice.hidden = !visible;
+      helpButton.setAttribute('aria-expanded', String(visible));
+      helpButton.setAttribute('aria-label', visible ? 'Hide Reader instructions' : 'Show Reader instructions');
+    };
+    helpButton.addEventListener('click', () => setNoticeVisible(notice.hidden));
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !notice.hidden) {
+        setNoticeVisible(false);
+        helpButton.focus();
+      }
+    });
     const main = document.createElement('main');
     main.className = 'reader-main';
     if (valid) {
@@ -59,7 +95,7 @@
       back.textContent = 'Open workspace';
       main.append(heading, message, back);
     }
-    document.body.replaceChildren(notice, main);
+    document.body.replaceChildren(notice, main, helpButton);
   }
   const els = {
     before: $('#before'), after: $('#after'), beforeCount: $('#before-count'), afterCount: $('#after-count'),

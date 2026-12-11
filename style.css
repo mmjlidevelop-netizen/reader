@@ -241,11 +241,17 @@ dialog::backdrop { background: rgba(5, 10, 7, .72); backdrop-filter: blur(3px); 
 
 /* A plain, reader-ready article, not a replacement for the browser's Reader. */
 body.reader-document { height: auto; min-height: 100%; padding: 0; background: #111814; color: #d8e4db; }
-.reader-notice { padding: 13px 24px; border-bottom: 1px solid #26362d; background: #17221c; color: #b5ceba; font: 13px/1.6 var(--sans); }
+.reader-notice { position: sticky; top: 0; z-index: 10; padding: 13px 24px; border-bottom: 1px solid #26362d; background: #17221c; color: #b5ceba; font: 13px/1.6 var(--sans); box-shadow: 0 6px 20px rgba(0, 0, 0, .28); }
 .reader-notice strong { font-weight: 750; color: #e2efe5; }
 .reader-notice p { max-width: 800px; margin: 0 auto; }
 .reader-main { max-width: 800px; margin: 0 auto; padding: 48px 28px 90px; }
 .reader-main h1 { margin: 0 0 32px; color: #eaf2ec; font: 700 36px/1.2 Georgia, serif; }
 .reader-document #after { width: auto; min-height: 0; padding: 0; overflow: visible; color: #d4e1d7; font: 18px/1.85 Georgia, serif; }
 .reader-main a { color: #8fd1a6; }
-@media (max-width: 600px) { .reader-notice { padding: 12px 18px; } .reader-main { padding: 30px 20px 70px; } .reader-main h1 { font-size: 30px; } }
+.reader-help-button { position: fixed; z-index: 15; right: max(20px, env(safe-area-inset-right, 0px)); bottom: max(20px, env(safe-area-inset-bottom, 0px)); width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid #2f4438; border-radius: 50%; background: #1a251f; color: #b7d6be; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); transition: background .15s, border-color .15s, color .15s; }
+.reader-help-button:hover { border-color: #466854; background: #223229; color: #e2f2e6; }
+.reader-help-button[aria-expanded="true"] { border-color: #4b8062; background: var(--green); color: #f4faf6; }
+.reader-help-button .icon { width: 20px; height: 20px; }
+.reader-help-button .icon circle { fill: currentColor; stroke: none; }
+@media (max-width: 600px) { .reader-notice { padding: 12px 18px; } .reader-main { padding: 30px 20px 70px; } .reader-main h1 { font-size: 30px; } .reader-help-button { right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(14px, env(safe-area-inset-bottom, 0px)); width: 38px; height: 38px; } }
+@media print { .reader-notice, .reader-help-button { display: none !important; } }
