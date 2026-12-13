@@ -105,8 +105,49 @@
     clearText: $('#clear-text'), copyOutput: $('#copy-output'), prepareReader: $('#prepare-reader'), template: $('#rule-template'),
     shareButton: $('#share-button'), shareDialog: $('#share-dialog'), shareClose: $('#share-close'), shareDone: $('#share-done'),
     shareLink: $('#share-link'), copyLink: $('#copy-link'), shareFeedback: $('#share-feedback'), shareWarning: $('#share-warning'),
+    openPresets: $('#open-presets'), presetsDialog: $('#presets-dialog'), presetsClose: $('#presets-close'),
+    presetsCancel: $('#presets-cancel'), presetsList: $('#presets-list'), presetsWarning: $('#presets-warning'),
+    presetsToggleAll: $('#presets-toggle-all'), presetsImport: $('#presets-import'),
     toast: $('#toast'), toastMessage: $('#toast-message'), toastAction: $('#toast-action')
   };
+  const REGEX_PRESETS = [
+    {
+      id: 'html-tags',
+      name: 'Remove HTML tags',
+      description: 'Strips <tag> and </tag> markup while keeping inner text and math comparisons like a < 5.',
+      find: '<\\/?[a-zA-Z][^>]*>',
+      replace: '',
+      mode: 'regex',
+      flags: 'gm'
+    },
+    {
+      id: 'markdown-symbols',
+      name: 'Remove Markdown symbols',
+      description: 'Removes # headings at line start (keeps C# / #1), > quotes, --- rules, and *, `, ~~, _ formatting.',
+      find: '(?:^[ \\t]*(?:#+[ \\t]*|>[ \\t]*|[-*_]{3,}[ \\t]*$)|`{1,3}|\\*{1,3}|~~|(?<!\\w)_+|_+(?!\\w))',
+      replace: '',
+      mode: 'regex',
+      flags: 'gm'
+    },
+    {
+      id: 'emojis',
+      name: 'Remove emojis',
+      description: 'Strips emojis, skin-tone modifiers, flags, and keycaps without affecting digits or CJK text.',
+      find: '(?:[\\u0023\\u002A\\u0030-\\u0039]\\uFE0F?\\u20E3|\\p{Regional_Indicator}{2}|\\p{Extended_Pictographic}(?:\\uFE0F|\\p{Emoji_Modifier}|\\u200D\\p{Extended_Pictographic})*)',
+      replace: '',
+      mode: 'regex',
+      flags: 'gu'
+    },
+    {
+      id: 'html-comment-symbols',
+      name: 'Remove HTML comment symbols',
+      description: 'Removes <!-- and --> delimiters while keeping any text between them.',
+      find: '<!--|-->',
+      replace: '',
+      mode: 'regex',
+      flags: 'gm'
+    }
+  ];
   const panels = { after: $('#after-panel'), before: $('#before-panel'), filters: $('#filters-panel') };
   const toggles = [...document.querySelectorAll('[data-toggle]')];
   const tabs = [...document.querySelectorAll('[data-tab]')];
@@ -171,7 +212,7 @@
       for (const key of Object.keys(defaults)) if (typeof ui.desktop[key] === 'boolean') desktop[key] = ui.desktop[key];
     }
     if (!desktop.after && !desktop.before) desktop.after = true;
-    const mobile = ui && ['after', 'before', 'filters'].includes(ui.mobile) ? ui.mobile : 'after';
+    const mobile = 'before';
     const lineBreaksOpen = !!(ui && ui.lineBreaksOpen);
     return { desktop, mobile, lineBreaksOpen };
   }
@@ -996,6 +1037,142 @@
     els.shareFeedback.textContent = copied ? 'Link copied to clipboard.' : 'Link selected. Press Ctrl+C or ⌘+C to copy.';
     els.shareFeedback.hidden = false;
     if (!copied) { els.shareLink.focus(); els.shareLink.select(); }
+  });
+  function hasMatchingRule(preset) {
+    return state.rules.some(rule =>
+      rule.mode === preset.mode && rule.find === preset.find && rule.replace === preset.replace && rule.flags === preset.flags
+    );
+  }
+  function updatePresetsSelectionUi() {
+    const checkboxes = [...els.presetsList.querySelectorAll('input[type="checkbox"]')];
+    let selected = 0;
+    let existingCount = 0;
+    const selectedDuplicates = [];
+    checkboxes.forEach(input => {
+      const card = input.closest('.preset-item');
+      const exists = !!(card && card.dataset.exists === 'true');
+      if (exists) existingCount++;
+      if (input.checked) {
+        selected++;
+        if (exists) selectedDuplicates.push(card.dataset.presetName || 'This preset');
+      }
+      if (card) card.classList.toggle('is-selected', input.checked);
+    });
+    const allSelected = checkboxes.length > 0 && selected === checkboxes.length;
+    els.presetsToggleAll.textContent = allSelected ? 'Clear selection' : 'Select all';
+    els.presetsImport.disabled = selected === 0;
+    els.presetsImport.textContent = selected ? 'Import selected (' + selected + ')' : 'Import selected';
+    if (selectedDuplicates.length === 1) {
+      els.presetsWarning.textContent = 'Warning: "' + selectedDuplicates[0] + '" already exists in your filter list. Importing will add a duplicate.';
+      els.presetsWarning.hidden = false;
+    } else if (selectedDuplicates.length > 1) {
+      els.presetsWarning.textContent = 'Warning: ' + selectedDuplicates.length + ' selected presets already exist in your filter list. Importing will add duplicates.';
+      els.presetsWarning.hidden = false;
+    } else if (existingCount === 1) {
+      els.presetsWarning.textContent = 'Warning: 1 preset already exists in your filter list.';
+      els.presetsWarning.hidden = false;
+    } else if (existingCount > 1) {
+      els.presetsWarning.textContent = 'Warning: ' + existingCount + ' presets already exist in your filter list.';
+      els.presetsWarning.hidden = false;
+    } else {
+      els.presetsWarning.textContent = '';
+      els.presetsWarning.hidden = true;
+    }
+  }
+  function renderPresetsDialog() {
+    els.presetsList.replaceChildren();
+    REGEX_PRESETS.forEach(preset => {
+      const added = hasMatchingRule(preset);
+      const item = document.createElement('label');
+      item.className = 'preset-item' + (added ? ' is-duplicate' : '');
+      item.dataset.exists = String(added);
+      item.dataset.presetName = preset.name;
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.value = preset.id;
+      checkbox.checked = false;
+      const content = document.createElement('span');
+      content.className = 'preset-content';
+      const head = document.createElement('span');
+      head.className = 'preset-head';
+      const title = document.createElement('span');
+      title.className = 'preset-name';
+      title.textContent = preset.name;
+      head.append(title);
+      if (added) {
+        const badge = document.createElement('span');
+        badge.className = 'preset-badge';
+        badge.textContent = 'Already exists';
+        head.append(badge);
+      }
+      const desc = document.createElement('p');
+      desc.className = 'preset-desc';
+      desc.textContent = preset.description;
+      const meta = document.createElement('span');
+      meta.className = 'preset-meta';
+      const code = document.createElement('code');
+      code.className = 'preset-code';
+      code.textContent = preset.find;
+      code.title = preset.find;
+      const flags = document.createElement('span');
+      flags.className = 'preset-flags';
+      flags.textContent = preset.flags;
+      meta.append(code, flags);
+      content.append(head, desc, meta);
+      item.append(checkbox, content);
+      els.presetsList.append(item);
+    });
+    updatePresetsSelectionUi();
+  }
+  function closePresets() {
+    if (typeof els.presetsDialog.close === 'function' && els.presetsDialog.open) els.presetsDialog.close();
+    else els.presetsDialog.removeAttribute('open');
+    els.openPresets.focus();
+  }
+  els.openPresets.addEventListener('click', () => {
+    renderPresetsDialog();
+    if (typeof els.presetsDialog.showModal === 'function') els.presetsDialog.showModal();
+    else els.presetsDialog.setAttribute('open', '');
+    const focusTarget = els.presetsImport.disabled ? els.presetsClose : els.presetsImport;
+    focusTarget.focus();
+  });
+  els.presetsClose.addEventListener('click', closePresets);
+  els.presetsCancel.addEventListener('click', closePresets);
+  els.presetsDialog.addEventListener('click', event => { if (event.target === els.presetsDialog) closePresets(); });
+  els.presetsList.addEventListener('change', updatePresetsSelectionUi);
+  els.presetsToggleAll.addEventListener('click', () => {
+    const checkboxes = [...els.presetsList.querySelectorAll('input[type="checkbox"]')];
+    const shouldCheck = checkboxes.some(input => !input.checked);
+    checkboxes.forEach(input => { input.checked = shouldCheck; });
+    updatePresetsSelectionUi();
+  });
+  els.presetsImport.addEventListener('click', () => {
+    const chosenIds = new Set([...els.presetsList.querySelectorAll('input[type="checkbox"]:checked')].map(input => input.value));
+    const chosen = REGEX_PRESETS.filter(preset => chosenIds.has(preset.id));
+    if (!chosen.length) return;
+    const previousRules = state.rules.slice();
+    const isSingleBlankStarter = state.rules.length === 1 && !state.rules[0].name && !state.rules[0].find && !state.rules[0].replace;
+    const imported = chosen.map(preset => makeRule({
+      name: preset.name,
+      find: preset.find,
+      replace: preset.replace,
+      mode: preset.mode,
+      flags: preset.flags,
+      enabled: true,
+      caseSensitive: true
+    }));
+    state.rules = isSingleBlankStarter ? imported : state.rules.concat(imported);
+    closePresets();
+    renderRules();
+    changedRules();
+    const firstCard = els.rules.querySelector('[data-rule-id="' + imported[0].id + '"]');
+    if (firstCard) firstCard.scrollIntoView({ block: 'nearest' });
+    const label = imported.length === 1 ? 'Imported 1 preset.' : 'Imported ' + imported.length + ' presets.';
+    toast(label, 'Undo', () => {
+      state.rules = previousRules;
+      renderRules();
+      changedRules();
+    });
   });
   window.addEventListener('popstate', () => {
     const imported = importSharedSettings();

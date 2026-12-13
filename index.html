@@ -61,6 +61,10 @@
     <symbol id="i-chevron" viewBox="0 0 24 24">
       <path d="m6 9 6 6 6-6" />
     </symbol>
+    <symbol id="i-presets" viewBox="0 0 24 24">
+      <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3Z" />
+      <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" />
+    </symbol>
   </svg>
 
   <div class="workspace" role="main">
@@ -208,10 +212,15 @@
             </div>
           </article>
         </div>
-        <div class="filters-foot"><button type="button" class="button add-rule" id="add-rule"><svg class="icon"
-              aria-hidden="true">
-              <use href="#i-plus"></use>
-            </svg>Add a filter</button>
+        <div class="filters-foot">
+          <div class="filters-foot-actions"><button type="button" class="button add-rule" id="add-rule"><svg class="icon"
+                aria-hidden="true">
+                <use href="#i-plus"></use>
+              </svg>Add a filter</button><button type="button" class="button button-secondary presets-button"
+              id="open-presets" aria-haspopup="dialog" title="Import essential regex presets"><svg class="icon"
+                aria-hidden="true">
+                <use href="#i-presets"></use>
+              </svg>Presets</button></div>
           <p class="filter-tip">Empty replacement removes matches. JavaScript regex supports <strong>$1</strong> and
             <strong>/pattern/flags</strong>.</p>
         </div>
@@ -220,11 +229,11 @@
 
     <nav class="mobile-tabs" role="tablist" aria-label="Workspace views">
       <button type="button" class="mobile-tab" id="tab-after" data-tab="after" role="tab" aria-controls="after-panel"
-        aria-selected="true"><svg class="icon" aria-hidden="true">
+        aria-selected="false"><svg class="icon" aria-hidden="true">
           <use href="#i-result"></use>
         </svg>After</button>
       <button type="button" class="mobile-tab" id="tab-before" data-tab="before" role="tab" aria-controls="before-panel"
-        aria-selected="false"><svg class="icon" aria-hidden="true">
+        aria-selected="true"><svg class="icon" aria-hidden="true">
           <use href="#i-text"></use>
         </svg>Before</button>
       <button type="button" class="mobile-tab" id="tab-filters" data-tab="filters" role="tab"
@@ -296,6 +305,28 @@
             paragraph</strong>. Anyone with the link, and the page’s hosting server, can see those values.</span></div>
       <p class="share-warning" id="share-warning" hidden></p>
       <div class="dialog-actions"><button type="button" class="button button-secondary" id="share-done">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="presets-dialog" aria-labelledby="presets-title" aria-describedby="presets-description">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 class="dialog-title" id="presets-title">Import regex presets</h2><button type="button" class="icon-button"
+          id="presets-close" aria-label="Close presets dialog"><svg class="icon" aria-hidden="true">
+            <use href="#i-x"></use>
+          </svg></button>
+      </div>
+      <p class="dialog-copy" id="presets-description">Clean markup and symbols that interfere with text-to-speech (TTS)
+        reading. Selected presets are added as editable filter cards.</p>
+      <div class="presets-list" id="presets-list"></div>
+      <p class="presets-warning" id="presets-warning" role="status" aria-live="polite" hidden></p>
+      <div class="presets-foot">
+        <button type="button" class="small-button" id="presets-toggle-all">Select all</button>
+        <div class="presets-foot-actions">
+          <button type="button" class="button button-secondary" id="presets-cancel">Cancel</button>
+          <button type="button" class="button button-primary" id="presets-import">Import selected</button>
+        </div>
       </div>
     </div>
   </dialog>
