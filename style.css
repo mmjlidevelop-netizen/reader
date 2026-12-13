@@ -212,8 +212,8 @@ dialog::backdrop { background: rgba(5, 10, 7, .72); backdrop-filter: blur(3px); 
 .presets-warning { margin: 12px 0 0; padding: 9px 11px; border: 1px solid #4d3e23; border-radius: 8px; background: #262015; color: #e8c47a; font-size: 11px; line-height: 1.45; }
 .presets-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
 .presets-foot-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.toast { position: fixed; z-index: 20; left: 50%; bottom: 24px; transform: translate(-50%, 10px); max-width: min(480px, calc(100vw - 30px)); display: flex; align-items: center; gap: 16px; padding: 11px 14px; border: 1px solid #314b3c; border-radius: 9px; background: #203328; color: #eaf3ec; box-shadow: 0 12px 34px rgba(0, 0, 0, .45); font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; }
-.toast.visible { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.toast { position: fixed; z-index: 20; left: 50%; top: 50%; transform: translate(-50%, calc(-50% + 8px)); max-width: min(480px, calc(100vw - 30px)); display: flex; align-items: center; gap: 16px; padding: 11px 14px; border: 1px solid #314b3c; border-radius: 9px; background: #203328; color: #eaf3ec; box-shadow: 0 12px 34px rgba(0, 0, 0, .45); font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; }
+.toast.visible { opacity: 1; transform: translate(-50%, -50%); pointer-events: auto; }
 .toast button { padding: 0; border: 0; background: transparent; color: #d5f0a2; font-size: 12px; font-weight: 800; white-space: nowrap; }
 
 @media (orientation: landscape) and (max-width: 850px) {
@@ -273,7 +273,6 @@ dialog::backdrop { background: rgba(5, 10, 7, .72); backdrop-filter: blur(3px); 
   .rule-name, .field input, .field textarea { font-size: 16px; }
   .rule-name { height: 30px; }
   .field textarea { height: 39px; }
-  .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (orientation: portrait) and (max-width: 360px) {
   .save-status:not([data-state="error"]) span:last-child { display: none; }
