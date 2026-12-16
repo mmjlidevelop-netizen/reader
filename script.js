@@ -478,42 +478,29 @@
   function charactersLabel(text) { const count = characterCount(text); return new Intl.NumberFormat().format(count) + (count === 1 ? ' character' : ' characters'); }
   function matchesLabel(count) { return new Intl.NumberFormat().format(count) + (count === 1 ? ' match' : ' matches'); }
 
-  // Keep the exact textContent while exposing real paragraphs and line breaks to browser readers.
+  // Render each non-empty line as a clean <p><span>...</span></p> block for workspace After and Reader.
   function renderParagraphText(target, text) {
     if (!text) { target.replaceChildren(); return; }
     const fragment = document.createDocumentFragment();
-    const separators = /\n{2,}/g;
-    let position = 0;
+    const lines = text.split(/\r\n|\r|\n/);
+    const maxParagraphs = 10000;
     let paragraphCount = 0;
-    let lineBreakCount = 0;
-    function appendParagraph(content) {
-      if (!content) return;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (!line.trim()) continue;
       const paragraph = document.createElement('p');
-      let start = 0;
-      while (lineBreakCount < 4000) {
-        const at = content.indexOf('\n', start);
-        if (at < 0) break;
-        if (at > start) paragraph.append(document.createTextNode(content.slice(start, at)));
-        paragraph.append(document.createElement('br'));
-        // The hidden text node retains the original newline in textContent; readers use <br>.
-        const newline = document.createElement('span');
-        newline.hidden = true;
-        newline.textContent = '\n';
-        paragraph.append(newline);
-        start = at + 1;
-        lineBreakCount++;
+      const span = document.createElement('span');
+      if (paragraphCount >= maxParagraphs - 1) {
+        span.textContent = lines.slice(i).filter(item => item.trim()).join('\n');
+        paragraph.append(span);
+        fragment.append(paragraph);
+        break;
       }
-      if (start < content.length) paragraph.append(document.createTextNode(content.slice(start)));
+      span.textContent = line;
+      paragraph.append(span);
       fragment.append(paragraph);
       paragraphCount++;
     }
-    let match;
-    while (paragraphCount < 2000 && (match = separators.exec(text))) {
-      appendParagraph(text.slice(position, match.index));
-      fragment.append(document.createTextNode(match[0]));
-      position = match.index + match[0].length;
-    }
-    appendParagraph(text.slice(position));
     target.replaceChildren(fragment);
   }
   function updateBefore() {

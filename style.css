@@ -81,8 +81,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 #before, #after { width: 100%; flex: 1 1 auto; min-width: 0; min-height: 0; margin: 0; padding: 22px; border: 0; outline: 0; color: #d5e2d8; background: transparent; font: 14px/1.8 var(--sans); letter-spacing: .002em; }
 #before { resize: none; scrollbar-color: #304438 transparent; }
 #before::placeholder { color: #6f8675; }
-#after { overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-color: #304438 transparent; }
-#after p { display: inline; margin: 0; }
+#after { overflow: auto; overflow-wrap: anywhere; scrollbar-color: #304438 transparent; }
+#after p { display: block; margin: 0 0 .65em; white-space: pre-wrap; }
+#after p:last-child { margin-bottom: 0; }
 #after:empty::before { content: attr(data-placeholder); color: #6f8675; }
 .text-pane:focus-within .pane-head { background: #18231d; }
 .pane-foot { min-height: 61px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 18px; border-top: 1px solid #202e26; color: var(--muted); font-size: 11px; }
@@ -295,6 +296,8 @@ body.reader-document { height: auto; min-height: 100%; padding: 0; background: #
 .reader-main { max-width: 800px; margin: 0 auto; padding: 48px 28px 90px; }
 .reader-main h1 { margin: 0 0 32px; color: #eaf2ec; font: 700 36px/1.2 Georgia, serif; }
 .reader-document #after { width: auto; min-height: 0; padding: 0; overflow: visible; color: #d4e1d7; font: 18px/1.85 Georgia, serif; }
+.reader-document #after p { margin: 0 0 .85em; }
+.reader-document #after p:last-child { margin-bottom: 0; }
 .reader-main a { color: #8fd1a6; }
 .reader-help-button { position: fixed; z-index: 15; right: max(20px, env(safe-area-inset-right, 0px)); bottom: max(20px, env(safe-area-inset-bottom, 0px)); width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid #2f4438; border-radius: 50%; background: #1a251f; color: #b7d6be; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); transition: background .15s, border-color .15s, color .15s; }
 .reader-help-button:hover { border-color: #466854; background: #223229; color: #e2f2e6; }
