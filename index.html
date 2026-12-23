@@ -65,6 +65,10 @@
       <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3Z" />
       <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" />
     </symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24">
+      <rect x="8" y="3" width="8" height="4" rx="1" />
+      <path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2" />
+    </symbol>
   </svg>
 
   <div class="workspace" role="main">
@@ -112,14 +116,14 @@
         <div class="pane-foot">
           <div class="output-count"><strong id="after-count">0 characters</strong><span id="result-summary"
               aria-live="polite">Getting things ready…</span></div>
-          <div class="output-actions"><button type="button" class="button button-secondary" id="prepare-reader"
+          <div class="output-actions"><button type="button" class="button button-after-soft" id="prepare-reader"
               aria-label="Prepare filtered text for browser Reader, opens a new tab"
               title="Prepare for Edge or Safari Reader (opens a new tab)" disabled><svg class="icon" aria-hidden="true">
                 <use href="#i-book"></use>
               </svg>Reader</button><button type="button" class="button button-primary" id="copy-output"
-              aria-label="Copy filtered text" disabled><svg class="icon" aria-hidden="true">
+              aria-label="Copy filtered After text" disabled><svg class="icon" aria-hidden="true">
                 <use href="#i-copy"></use>
-              </svg><span class="copy-full">Copy text</span><span class="copy-short">Copy</span></button></div>
+              </svg><span class="copy-full">Copy After</span><span class="copy-short">Copy</span></button></div>
         </div>
       </section>
 
@@ -132,11 +136,36 @@
               <h2 class="pane-title" id="before-title">Before</h2>
               <p class="pane-subtitle">Original text</p>
             </div>
-          </div><button type="button" class="small-button" id="clear-text">Clear text</button>
+          </div>
+          <div class="pane-head-actions"><button type="button" class="button button-before pane-head-button"
+              id="paste-text" aria-label="Paste from clipboard into Before"
+              title="Paste from clipboard into Before"><svg class="icon" aria-hidden="true">
+                <use href="#i-paste"></use>
+              </svg>Paste</button><button type="button" class="small-button" id="clear-text">Clear text</button></div>
         </div>
         <div class="editor-body"><textarea id="before" aria-label="Original text"
             placeholder="Paste or type your text here…" spellcheck="false"></textarea></div>
-        <div class="pane-foot"><span id="before-count">0 characters</span></div>
+        <div class="pane-foot">
+          <div class="output-count"><strong id="before-count">0 characters</strong><span>Original text</span></div>
+          <div class="output-actions"><button type="button" class="button button-before" id="copy-before"
+              aria-label="Copy original Before text" title="Copy original text (Before)" disabled><svg class="icon"
+                aria-hidden="true">
+                <use href="#i-copy"></use>
+              </svg>Copy Before</button>
+            <div class="after-action-group" role="group" aria-label="Filtered After text actions"><span
+                class="after-group-tag" aria-hidden="true">After</span><button type="button"
+                class="button button-after-soft" id="prepare-reader-before"
+                aria-label="Prepare filtered text for browser Reader, opens a new tab"
+                title="Prepare filtered text for Edge or Safari Reader (opens a new tab)" disabled><svg class="icon"
+                  aria-hidden="true">
+                  <use href="#i-book"></use>
+                </svg>Reader</button><button type="button" class="button button-primary" id="copy-output-before"
+                aria-label="Copy filtered After text" title="Copy filtered text (After)" disabled><svg class="icon"
+                  aria-hidden="true">
+                  <use href="#i-copy"></use>
+                </svg>Copy</button></div>
+          </div>
+        </div>
       </section>
 
       <section class="pane filters-panel" id="filters-panel" data-view="filters" aria-labelledby="filters-title">

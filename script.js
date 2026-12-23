@@ -102,7 +102,9 @@
     lineBreaksCard: $('#line-breaks-card'), lineBreaksToggle: $('#line-breaks-toggle'), lineBreaksBody: $('#line-breaks-body'),
     lineBreaksStatus: $('#line-breaks-status'), lbRemoveOptions: $('#lb-remove-options'), lbInsertOptions: $('#lb-insert-options'),
     lbPattern: $('#lb-pattern'), lbFlags: $('#lb-flags'), lbResult: $('#lb-result'), lbError: $('#lb-error'),
-    clearText: $('#clear-text'), copyOutput: $('#copy-output'), prepareReader: $('#prepare-reader'), template: $('#rule-template'),
+    pasteText: $('#paste-text'), clearText: $('#clear-text'), copyBefore: $('#copy-before'), copyOutput: $('#copy-output'),
+    copyOutputBefore: $('#copy-output-before'), prepareReader: $('#prepare-reader'),
+    prepareReaderBefore: $('#prepare-reader-before'), template: $('#rule-template'),
     shareButton: $('#share-button'), shareDialog: $('#share-dialog'), shareClose: $('#share-close'), shareDone: $('#share-done'),
     shareLink: $('#share-link'), copyLink: $('#copy-link'), shareFeedback: $('#share-feedback'), shareWarning: $('#share-warning'),
     openPresets: $('#open-presets'), presetsDialog: $('#presets-dialog'), presetsClose: $('#presets-close'),
@@ -506,6 +508,7 @@
   function updateBefore() {
     els.beforeCount.textContent = charactersLabel(state.text);
     els.clearText.disabled = state.text.length === 0;
+    if (els.copyBefore) els.copyBefore.disabled = state.text.length === 0;
   }
   function updateReplaceHint(card, value) {
     const hint = card.querySelector('.replacement-hint');
@@ -646,10 +649,18 @@
     clearTimeout(processTimeout);
     if (activeWorker) { activeWorker.terminate(); activeWorker = null; }
   }
+  function setCopyButtonsDisabled(disabled) {
+    els.copyOutput.disabled = disabled;
+    if (els.copyOutputBefore) els.copyOutputBefore.disabled = disabled;
+  }
+  function setReaderButtonsDisabled(disabled) {
+    els.prepareReader.disabled = disabled;
+    if (els.prepareReaderBefore) els.prepareReaderBefore.disabled = disabled;
+  }
   function showProcessing() {
     resultReady = false;
-    els.copyOutput.disabled = true;
-    els.prepareReader.disabled = true;
+    setCopyButtonsDisabled(true);
+    setReaderButtonsDisabled(true);
     els.after.setAttribute('aria-busy', 'true');
     els.liveBadge.dataset.state = 'working';
     els.liveBadge.textContent = 'Updating';
@@ -671,8 +682,8 @@
     els.liveBadge.textContent = errors ? errors + ' skipped' : 'Live';
     const replacements = new Intl.NumberFormat().format(result.totalMatches) + (result.totalMatches === 1 ? ' replacement' : ' replacements');
     els.resultSummary.textContent = errors ? replacements + ' · ' + errors + (errors === 1 ? ' filter skipped' : ' filters skipped') : (result.applied ? replacements : 'No active filters');
-    els.copyOutput.disabled = false;
-    els.prepareReader.disabled = !resultText.trim();
+    setCopyButtonsDisabled(false);
+    setReaderButtonsDisabled(!resultText.trim());
     setRuleResults(result.outcomes);
     setLineBreaksResult(result.lineBreaksOutcome);
   }
@@ -688,8 +699,8 @@
     els.resultSummary.textContent = 'Could not finish filtering';
     els.liveBadge.dataset.state = 'error';
     els.liveBadge.textContent = 'Needs attention';
-    els.copyOutput.disabled = true;
-    els.prepareReader.disabled = true;
+    setCopyButtonsDisabled(true);
+    setReaderButtonsDisabled(true);
     if (ruleId === '__lineBreaks__') {
       state.ui.lineBreaksOpen = true;
       renderLineBreaks();
@@ -796,6 +807,38 @@
     els.after.focus();
   }
   els.before.addEventListener('input', () => { state.text = els.before.value; updateBefore(); changedText(); });
+  if (els.pasteText) {
+    els.pasteText.addEventListener('click', async () => {
+      if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+        els.before.focus();
+        toast('Clipboard paste is unavailable here. Press Ctrl+V or ⌘+V to paste.');
+        return;
+      }
+      try {
+        const pasted = await navigator.clipboard.readText();
+        if (!pasted) { toast('Clipboard is empty.'); return; }
+        const previous = state.text;
+        state.text = pasted;
+        els.before.value = pasted;
+        updateBefore();
+        changedText();
+        if (previous && previous !== pasted) {
+          toast('Text pasted.', 'Undo', () => {
+            state.text = previous;
+            els.before.value = previous;
+            updateBefore();
+            changedText();
+            els.before.focus();
+          });
+        } else {
+          toast('Text pasted.');
+        }
+      } catch (_) {
+        els.before.focus();
+        toast('Allow clipboard access, or press Ctrl+V / ⌘+V to paste.');
+      }
+    });
+  }
   els.clearText.addEventListener('click', () => {
     if (!state.text) return;
     const previous = state.text;
@@ -805,12 +848,21 @@
       state.text = previous; els.before.value = previous; updateBefore(); changedText(); els.before.focus();
     });
   });
-  els.copyOutput.addEventListener('click', async () => {
+  if (els.copyBefore) {
+    els.copyBefore.addEventListener('click', async () => {
+      if (!state.text) return;
+      if (await copyText(state.text)) toast('Original text copied.');
+      else { els.before.focus(); els.before.select(); toast('Text selected. Press Ctrl+C or ⌘+C to copy.'); }
+    });
+  }
+  async function copyFilteredOutput() {
     if (!resultReady) return;
     if (await copyText(resultText)) toast('Filtered text copied.');
     else { selectOutput(); toast('Text selected. Press Ctrl+C or ⌘+C to copy.'); }
-  });
-  els.prepareReader.addEventListener('click', () => {
+  }
+  els.copyOutput.addEventListener('click', copyFilteredOutput);
+  if (els.copyOutputBefore) els.copyOutputBefore.addEventListener('click', copyFilteredOutput);
+  function openReader() {
     if (!resultReady || !resultText.trim()) return;
     const ticket = (globalThis.crypto && typeof crypto.randomUUID === 'function')
       ? crypto.randomUUID()
@@ -847,7 +899,9 @@
       return;
     }
     setTimeout(clearTicket, 10000);
-  });
+  }
+  els.prepareReader.addEventListener('click', openReader);
+  if (els.prepareReaderBefore) els.prepareReaderBefore.addEventListener('click', openReader);
   els.addRule.addEventListener('click', () => {
     const rule = makeRule();
     state.rules.push(rule); renderRules(); changedRules();
